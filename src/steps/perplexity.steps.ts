@@ -1,10 +1,11 @@
 import { Given, Then, When } from '@cucumber/cucumber';
-import { expect } from '@playwright/test';
+import { APIResponse, expect } from '@playwright/test';
 import { PerplexityPage } from '../pages/PerplexityPage';
-import { containsNormalized } from '../support/helpers';
+import { containsNormalized, safeParseJson } from '../support/helpers';
 import { CustomWorld } from '../support/world';
 
 let latestAnswer = '';
+let latestApiResponse: APIResponse | undefined;
 
 Given('I am on the Perplexity AI home page', async function (this: CustomWorld) {
   const perplexity = new PerplexityPage(this.page);
@@ -49,3 +50,31 @@ Then('the prompt input should be empty and ready', async function (this: CustomW
   const perplexity = new PerplexityPage(this.page);
   expect(await perplexity.getPromptValue()).toBe('');
 });
+
+When(
+  'I send a GET request to the Perplexity session API',
+  async function (this: CustomWorld) {
+    latestApiResponse = await this.context.request.get(
+      'https://www.perplexity.ai/api/auth/session'
+    );
+  }
+);
+
+Then(
+  'the API response status should be {int}',
+  async function (this: CustomWorld, expectedStatus: number) {
+    expect(latestApiResponse).toBeDefined();
+    expect(latestApiResponse!.status()).toBe(expectedStatus);
+  }
+);
+
+Then(
+  'the API response should contain valid session JSON',
+  async function (this: CustomWorld) {
+    expect(latestApiResponse).toBeDefined();
+    const body = await safeParseJson(latestApiResponse!);
+    expect(body).not.toBeNull();
+    // Verifies the session object isn't an empty {} (which happens when auth.json expires)
+    expect(Object.keys(body!).length).toBeGreaterThan(0);
+  }
+);

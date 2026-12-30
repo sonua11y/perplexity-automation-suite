@@ -1,6 +1,7 @@
 import { Page } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
+import { APIResponse } from '@playwright/test';
 
 /**
  * Normalizes whitespace and lowercases text for resilient AI response assertions.
@@ -72,3 +73,14 @@ export async function captureFailureScreenshot(
   const filePath = path.join(dir, `${safeName}-${Date.now()}.png`);
   return page.screenshot({ path: filePath, fullPage: true });
 }
+
+/**
+ * Safely parses a JSON APIResponse and returns null if parsing fails.
+ */
+export async function safeParseJson(response: APIResponse): Promise<Record<string, unknown> | null> {
+  try {
+    return (await response.json()) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+} 

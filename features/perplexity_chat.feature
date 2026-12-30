@@ -27,3 +27,9 @@ Feature: Perplexity AI search and citations
     When I ask "Give me one fact about Playwright testing"
     And I start a new thread
     Then the prompt input should be empty and ready
+
+  @api
+  Scenario: Authenticated session API returns valid user data
+    When I send a GET request to the Perplexity session API
+    Then the API response status should be 200
+    And the API response should contain valid session JSON
